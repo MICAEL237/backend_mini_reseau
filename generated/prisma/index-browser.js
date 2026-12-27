@@ -131,6 +131,15 @@ exports.Prisma.UserScalarFieldEnum = {
   createAt: 'createAt'
 };
 
+exports.Prisma.PublicationScalarFieldEnum = {
+  id: 'id',
+  description: 'description',
+  image: 'image',
+  mediaType: 'mediaType',
+  createAt: 'createAt',
+  userId: 'userId'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -140,13 +149,24 @@ exports.Prisma.QueryMode = {
   default: 'default',
   insensitive: 'insensitive'
 };
+
+exports.Prisma.NullsOrder = {
+  first: 'first',
+  last: 'last'
+};
 exports.role = exports.$Enums.role = {
   client: 'client',
   admin: 'admin'
 };
 
+exports.MediaType = exports.$Enums.MediaType = {
+  image: 'image',
+  video: 'video'
+};
+
 exports.Prisma.ModelName = {
-  User: 'User'
+  User: 'User',
+  Publication: 'Publication'
 };
 
 /**

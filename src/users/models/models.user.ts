@@ -1,5 +1,5 @@
 import prisma from "../../config/prisma.js";
-import { userType } from "../schemas/register.js";
+import { userType } from "../../auth/schemas/register.js";
 
 export class ModelUsers {
 //   nom: string;
@@ -33,13 +33,30 @@ export class ModelUsers {
 
   static async regidter(user: userType){
     try {
-        const createUser = await prisma.user.create(user)
+        const createUser = await prisma.user.create({
+            data: user
+        })
+        return createUser
     } catch (error) {
-        
+        console.log("create user", error)
+        throw error
     }
 
  }
 
+  static async findById(id: string) {
+    return prisma.user.findUnique({
+      where: { id },
+    });
+  }
+
+  static async updatePassword(id: string, password: string) {
+    return prisma.user.update({
+      where: { id },
+      data: { password },
+      omit: { password: true },
+    });
+  }
 
 
 }

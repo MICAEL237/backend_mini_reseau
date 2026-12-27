@@ -13,13 +13,29 @@ enum role {
   admin
 }
 
+enum MediaType {
+  image
+  video
+}
+
 model User {
-  id             String   @id @default(uuid())
-  nom            String   @db.VarChar(100)
-  prenom         String   @db.VarChar(255)
-  email          String   @unique
-  role           role     @default(client)
-  profil_picture String
-  password       String   @db.VarChar(100)
-  createAt       DateTime @default(now())
+  id             String        @id @default(uuid())
+  nom            String        @db.VarChar(100)
+  prenom         String?       @db.VarChar(255)
+  email          String        @unique
+  role           role          @default(client)
+  profil_picture String?
+  password       String        @db.VarChar(100)
+  createAt       DateTime      @default(now())
+  publications   Publication[]
+}
+
+model Publication {
+  id          String    @id @default(uuid())
+  description String?
+  image       String
+  mediaType   MediaType @default(image)
+  createAt    DateTime  @default(now())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
