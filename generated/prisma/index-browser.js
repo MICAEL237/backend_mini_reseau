@@ -131,6 +131,17 @@ exports.Prisma.UserScalarFieldEnum = {
   createAt: 'createAt'
 };
 
+exports.Prisma.NotificationScalarFieldEnum = {
+  id: 'id',
+  type: 'type',
+  title: 'title',
+  message: 'message',
+  data: 'data',
+  read: 'read',
+  createAt: 'createAt',
+  userId: 'userId'
+};
+
 exports.Prisma.PublicationScalarFieldEnum = {
   id: 'id',
   description: 'description',
@@ -140,9 +151,70 @@ exports.Prisma.PublicationScalarFieldEnum = {
   userId: 'userId'
 };
 
+exports.Prisma.LikeScalarFieldEnum = {
+  id: 'id',
+  createAt: 'createAt',
+  userId: 'userId',
+  publicationId: 'publicationId'
+};
+
+exports.Prisma.CommentScalarFieldEnum = {
+  id: 'id',
+  content: 'content',
+  createAt: 'createAt',
+  updateAt: 'updateAt',
+  userId: 'userId',
+  publicationId: 'publicationId'
+};
+
+exports.Prisma.CoiffureScalarFieldEnum = {
+  id: 'id',
+  nom: 'nom',
+  images: 'images',
+  prix: 'prix',
+  createAt: 'createAt'
+};
+
+exports.Prisma.DisponibleScalarFieldEnum = {
+  id: 'id',
+  date: 'date'
+};
+
+exports.Prisma.CreneauScalarFieldEnum = {
+  id: 'id',
+  heureDebut: 'heureDebut',
+  heureFin: 'heureFin',
+  disponibleId: 'disponibleId'
+};
+
+exports.Prisma.RendezVousScalarFieldEnum = {
+  id: 'id',
+  dateId: 'dateId',
+  creneauId: 'creneauId',
+  userId: 'userId',
+  lieu: 'lieu',
+  choixId: 'choixId',
+  status: 'status',
+  commentaire: 'commentaire',
+  createAt: 'createAt'
+};
+
+exports.Prisma.ChoixScalarFieldEnum = {
+  id: 'id',
+  prixPropose: 'prixPropose',
+  createAt: 'createAt',
+  userId: 'userId',
+  coiffureId: 'coiffureId'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
+};
+
+exports.Prisma.NullableJsonNullValueInput = {
+  DbNull: Prisma.DbNull,
+  JsonNull: Prisma.JsonNull
 };
 
 exports.Prisma.QueryMode = {
@@ -154,9 +226,22 @@ exports.Prisma.NullsOrder = {
   first: 'first',
   last: 'last'
 };
+
+exports.Prisma.JsonNullValueFilter = {
+  DbNull: Prisma.DbNull,
+  JsonNull: Prisma.JsonNull,
+  AnyNull: Prisma.AnyNull
+};
 exports.role = exports.$Enums.role = {
   client: 'client',
   admin: 'admin'
+};
+
+exports.NotificationType = exports.$Enums.NotificationType = {
+  rendez_vous_cree: 'rendez_vous_cree',
+  rendez_vous_statut: 'rendez_vous_statut',
+  nouvelle_publication: 'nouvelle_publication',
+  nouvelle_coiffure: 'nouvelle_coiffure'
 };
 
 exports.MediaType = exports.$Enums.MediaType = {
@@ -164,9 +249,23 @@ exports.MediaType = exports.$Enums.MediaType = {
   video: 'video'
 };
 
+exports.RendezVousStatus = exports.$Enums.RendezVousStatus = {
+  valide: 'valide',
+  confirmer: 'confirmer',
+  refuser: 'refuser'
+};
+
 exports.Prisma.ModelName = {
   User: 'User',
-  Publication: 'Publication'
+  Notification: 'Notification',
+  Publication: 'Publication',
+  Like: 'Like',
+  Comment: 'Comment',
+  Coiffure: 'Coiffure',
+  Disponible: 'Disponible',
+  Creneau: 'Creneau',
+  RendezVous: 'RendezVous',
+  Choix: 'Choix'
 };
 
 /**

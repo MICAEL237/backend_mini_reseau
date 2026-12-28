@@ -58,5 +58,23 @@ export class ModelUsers {
     });
   }
 
+  static async updateProfile(
+    id: string,
+    data: { nom?: string; prenom?: string; profil_picture?: string },
+  ) {
+    return prisma.user.update({
+      where: { id },
+      data,
+      omit: { password: true },
+    });
+  }
+
+  static async delete(id: string) {
+    return prisma.user.delete({
+      where: { id },
+      omit: { password: true },
+    });
+  }
+
 
 }

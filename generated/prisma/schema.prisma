@@ -18,16 +18,50 @@ enum MediaType {
   video
 }
 
+enum RendezVousStatus {
+  valide
+  confirmer
+  refuser
+}
+
+enum NotificationType {
+  rendez_vous_cree
+  rendez_vous_statut
+  nouvelle_publication
+  nouvelle_coiffure
+}
+
 model User {
-  id             String        @id @default(uuid())
-  nom            String        @db.VarChar(100)
-  prenom         String?       @db.VarChar(255)
-  email          String        @unique
-  role           role          @default(client)
+  id             String         @id @default(uuid())
+  nom            String         @db.VarChar(100)
+  prenom         String?        @db.VarChar(255)
+  email          String         @unique
+  role           role           @default(client)
   profil_picture String?
-  password       String        @db.VarChar(100)
-  createAt       DateTime      @default(now())
+  password       String         @db.VarChar(100)
+  createAt       DateTime       @default(now())
   publications   Publication[]
+  likes          Like[]
+  comments       Comment[]
+  rendezVous     RendezVous[]
+  choix          Choix[]
+  notifications  Notification[]
+}
+
+model Notification {
+  id       String           @id @default(uuid())
+  type     NotificationType
+  title    String           @db.VarChar(255)
+  message  String           @db.VarChar(1000)
+  data     Json?
+  read     Boolean          @default(false)
+  createAt DateTime         @default(now())
+  userId   String
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read])
+  @@index([userId, createAt])
+  @@map("notifications")
 }
 
 model Publication {
@@ -38,4 +72,104 @@ model Publication {
   createAt    DateTime  @default(now())
   userId      String
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  likes       Like[]
+  comments    Comment[]
+}
+
+model Like {
+  id            String      @id @default(uuid())
+  createAt      DateTime    @default(now())
+  userId        String
+  publicationId String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  publication   Publication @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, publicationId])
+  @@index([publicationId])
+}
+
+model Comment {
+  id            String      @id @default(uuid())
+  content       String      @db.VarChar(1000)
+  createAt      DateTime    @default(now())
+  updateAt      DateTime    @updatedAt
+  userId        String
+  publicationId String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  publication   Publication @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+
+  @@index([publicationId])
+}
+
+model Coiffure {
+  id       String   @id @default(uuid())
+  nom      String?  @db.VarChar(100)
+  images   String[] @default([])
+  prix     Decimal  @db.Decimal(10, 2)
+  createAt DateTime @default(now())
+  choix    Choix[]
+
+  @@map("coiffures")
+}
+
+model Disponible {
+  id         String       @id @default(uuid())
+  date       String       @unique
+  creneaux   Creneau[]
+  rendezVous RendezVous[]
+
+  @@map("disponibles")
+}
+
+model Creneau {
+  id           String       @id @default(uuid())
+  heureDebut   String
+  heureFin     String
+  disponibleId String
+  disponible   Disponible   @relation(fields: [disponibleId], references: [id], onDelete: Cascade)
+  rendezVous   RendezVous[]
+
+  @@unique([disponibleId, heureDebut, heureFin])
+  @@index([disponibleId])
+  @@map("creneaux")
+}
+
+model RendezVous {
+  id          String           @id @default(uuid())
+  dateId      String
+  creneauId   String
+  userId      String
+  lieu        String?
+  choixId     String?
+  // NOTE: la mise à jour du status est réservée à l'admin.
+  // Si l'admin passe le status à "refuser", le commentaire est obligatoire.
+  // Sinon (valide/confirmer), le commentaire est optionnel.
+  status      RendezVousStatus @default(valide)
+  commentaire String?
+  createAt    DateTime         @default(now())
+  date        Disponible       @relation(fields: [dateId], references: [id], onDelete: Cascade)
+  creneau     Creneau          @relation(fields: [creneauId], references: [id], onDelete: Cascade)
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  choix       Choix?           @relation(fields: [choixId], references: [id], onDelete: Cascade)
+
+  // NOTE: deux utilisateurs ne peuvent pas choisir le même créneau le même jour.
+  @@unique([creneauId, dateId])
+  @@index([userId])
+  @@index([choixId])
+  @@map("rendez_vous")
+}
+
+model Choix {
+  id          String       @id @default(uuid())
+  prixPropose Decimal      @db.Decimal(10, 2)
+  createAt    DateTime     @default(now())
+  userId      String
+  coiffureId  String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  coiffure    Coiffure     @relation(fields: [coiffureId], references: [id], onDelete: Restrict)
+  rendezVous  RendezVous[]
+
+  @@index([userId])
+  @@index([coiffureId])
+  @@map("choix")
 }

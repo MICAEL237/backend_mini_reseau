@@ -1,10 +1,12 @@
 import type { RequestHandler } from "express";
+import { deleteCloudinaryAsset } from "../../config/cloudinary.js";
 import {
   createPublication,
   deletePublication,
   getPublication,
   listPublications,
   processPublicationMedia,
+  updatePublication,
 } from "../services/publication.service.js";
 
 export const createPublicationController: RequestHandler = async (req, res) => {
@@ -32,12 +34,21 @@ export const createPublicationController: RequestHandler = async (req, res) => {
 
     const media = await processPublicationMedia(file);
 
-    const publication = await createPublication(
-      req.user.id,
-      media.image,
-      media.mediaType,
-      description,
-    );
+    let publication;
+    try {
+      publication = await createPublication(
+        req.user.id,
+        media.image,
+        media.mediaType,
+        description,
+      );
+    } catch (createError) {
+      await deleteCloudinaryAsset(
+        media.image,
+        media.mediaType === "video" ? "video" : "image",
+      );
+      throw createError;
+    }
 
     res.status(201).json(publication);
   } catch (error) {
@@ -101,6 +112,49 @@ export const deletePublicationController: RequestHandler = async (req, res) => {
     console.error("Erreur lors de la suppression de la publication", error);
     res.status(500).json({
       message: "Erreur lors de la suppression de la publication",
+    });
+  }
+};
+
+export const updatePublicationController: RequestHandler = async (req, res) => {
+  try {
+    const id = req.params.id;
+    if (Array.isArray(id)) {
+      res.status(400).json({ message: "Identifiant invalide" });
+      return;
+    }
+
+    let media: { image: string; mediaType: "image" | "video" } | undefined;
+    const files = req.files;
+    if (files && !Array.isArray(files)) {
+      const file = files.media?.[0] ?? files.image?.[0];
+      if (file) {
+        media = await processPublicationMedia(file);
+      }
+    }
+
+    const description =
+      typeof req.body.description === "string"
+        ? req.body.description.trim() || null
+        : undefined;
+
+    const publication = await updatePublication(id, description, media);
+    if (!publication) {
+      if (media) {
+        await deleteCloudinaryAsset(
+          media.image,
+          media.mediaType === "video" ? "video" : "image",
+        );
+      }
+      res.status(404).json({ message: "Publication introuvable" });
+      return;
+    }
+
+    res.status(200).json(publication);
+  } catch (error) {
+    console.error("Erreur lors de la modification de la publication", error);
+    res.status(500).json({
+      message: "Erreur lors de la modification de la publication",
     });
   }
 };
