@@ -6,4 +6,10 @@ export class ModelAuth {
       where: { email },
     });
   }
+
+  static async findById(id: string) {
+    return prisma.user.findUnique({
+      where: { id },
+    });
+  }
 }

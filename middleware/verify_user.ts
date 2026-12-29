@@ -23,7 +23,7 @@ export const verifyUser: RequestHandler = async (req, res, next) => {
     return;
   }
 
-  const secret = process.env.ACESS_TOKEN;
+  const secret = process.env.ACESS_TOKEN ?? process.env.ACCESS_TOKEN;
   if (!secret) {
     res.status(500).json({ message: "Configuration du token invalide" });
     return;

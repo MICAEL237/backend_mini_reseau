@@ -39,7 +39,10 @@ app.get("/health", async (_req, res) => {
   }
 });
 app.use("/auth", authRouter);
-app.use("/uploads", express.static("uploads"));
+// En production, tous les fichiers sont servis depuis Cloudinary.
+if (process.env.NODE_ENV !== "production") {
+  app.use("/uploads", express.static("uploads"));
+}
 app.get("/publications/:id", getPublicationController);
 app.get("/public/coiffures", async (_req, res) => {
   try {

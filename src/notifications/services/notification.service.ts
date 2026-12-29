@@ -52,6 +52,27 @@ const sendNotificationToUsers = async (
   return notifications;
 };
 
+// Evenement temps reel (sans entree en base) pour rafraichir les pages de detail
+// et le carnet de RDV ouverts chez le client et les admins.
+export const emitRendezVousUpdated = (rendezVous: {
+  id: string;
+  userId: string;
+  status?: string;
+}) => {
+  const io = getIO();
+  if (!io) return;
+
+  const payload = {
+    rendezVousId: rendezVous.id,
+    userId: rendezVous.userId,
+    status: rendezVous.status,
+    link: `/users/rendez-vous/${rendezVous.id}`,
+  };
+
+  io.to(`user:${rendezVous.userId}`).emit("rendez_vous:updated", payload);
+  io.to("admins").emit("rendez_vous:updated", payload);
+};
+
 const formatRendezVousSlot = (rendezVous: RendezVousNotificationSource) => {
   const datePart = rendezVous.date?.date ?? "date à confirmer";
   const timePart = rendezVous.creneau

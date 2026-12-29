@@ -2,9 +2,39 @@ import prisma from "../../config/prisma.js";
 import { SALON_LIEU } from "../constants.js";
 import { ModelAgenda } from "../models/models.agenda.js";
 import {
+  emitRendezVousUpdated,
   notifyAdminsNewRendezVous,
   notifyRendezVousStatusChanged,
 } from "../../notifications/services/notification.service.js";
+
+const withLieuDetails = <T extends { lieu?: string | null }>(rendezVous: T) => {
+  const trimmed = rendezVous.lieu?.trim();
+  const isSalon =
+    !trimmed ||
+    trimmed === SALON_LIEU.libelleComplet ||
+    trimmed.includes("New Town Palace");
+
+  if (isSalon) {
+    return {
+      ...rendezVous,
+      lieu: SALON_LIEU.libelleComplet,
+      lieuDetails: SALON_LIEU,
+    };
+  }
+
+  return {
+    ...rendezVous,
+    lieu: trimmed,
+    lieuDetails: {
+      nom: "Lieu personnalisé",
+      adresse: trimmed,
+      libelleComplet: trimmed,
+      mapUrl: `https://www.openstreetmap.org/search?query=${encodeURIComponent(
+        `${trimmed}, Garoua, Cameroun`,
+      )}`,
+    },
+  };
+};
 
 const isValidDate = (date: string) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
@@ -135,7 +165,12 @@ export const createRendezVous = async (
     );
   });
 
-  return { status: 201 as const, data: rendezVous };
+  emitRendezVousUpdated(rendezVous);
+
+  return {
+    status: 201 as const,
+    data: withLieuDetails(rendezVous),
+  };
 };
 
 export const updateRendezVousStatus = async (
@@ -167,8 +202,9 @@ export const updateRendezVousStatus = async (
       error,
     );
   });
+  emitRendezVousUpdated(rendezVous);
 
-  return { status: 200 as const, data: rendezVous };
+  return { status: 200 as const, data: withLieuDetails(rendezVous) };
 };
 
 export const listUserRendezVous = (userId: string) =>
@@ -191,11 +227,7 @@ export const getRendezVousDetails = async (
 
   return {
     status: 200 as const,
-    data: {
-      ...rendezVous,
-      lieu: rendezVous.lieu?.trim() || SALON_LIEU.libelleComplet,
-      lieuDetails: SALON_LIEU,
-    },
+    data: withLieuDetails(rendezVous),
   };
 };
 
@@ -219,13 +251,24 @@ export const attachChoixToRendezVous = async (
     return { status: 404 as const, message: "Coiffure introuvable" };
   }
 
-  const choix = await prisma.choix.create({
-    data: {
-      userId: existing.userId,
-      coiffureId: values.coiffureId,
-      prixPropose: values.prixPropose,
-    },
-  });
+  const choixData = {
+    userId: existing.userId,
+    coiffureId: values.coiffureId,
+    prixPropose: values.prixPropose,
+  };
+
+  // Reutilise le choix deja lie au rendez-vous pour eviter les doublons
+  // lorsque la cliente corrige sa coiffure ou son prix propose.
+  const choix = existing.choixId
+    ? await prisma.choix.upsert({
+        where: { id: existing.choixId },
+        update: {
+          coiffureId: values.coiffureId,
+          prixPropose: values.prixPropose,
+        },
+        create: choixData,
+      })
+    : await prisma.choix.create({ data: choixData });
 
   const rendezVous = await prisma.rendezVous.update({
     where: { id },
@@ -238,12 +281,10 @@ export const attachChoixToRendezVous = async (
     },
   });
 
+  emitRendezVousUpdated(rendezVous);
+
   return {
     status: 200 as const,
-    data: {
-      ...rendezVous,
-      lieu: rendezVous.lieu?.trim() || SALON_LIEU.libelleComplet,
-      lieuDetails: SALON_LIEU,
-    },
+    data: withLieuDetails(rendezVous),
   };
 };
