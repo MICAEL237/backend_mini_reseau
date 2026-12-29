@@ -154,8 +154,15 @@ export const createRendezVous = async (
       choixId,
       lieu,
     );
-  } catch {
-    return { status: 409 as const, message: "Ce rendez-vous existe deja" };
+  } catch (error) {
+    if ((error as { code?: string })?.code === "P2002") {
+      return { status: 409 as const, message: "Ce rendez-vous existe deja" };
+    }
+    console.error("Erreur lors de la creation du rendez-vous", error);
+    return {
+      status: 500 as const,
+      message: "Impossible d'enregistrer le rendez-vous pour le moment",
+    };
   }
 
   await notifyAdminsNewRendezVous(rendezVous).catch((error) => {

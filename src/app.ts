@@ -1,4 +1,5 @@
 import express from "express";
+import helmet from "helmet";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import { authRouter } from "./auth/routes/router.js";
@@ -14,6 +15,13 @@ import { notificationsRouter } from "./notifications/routes/router.js";
 import { getAllowedOrigins } from "./config/cors.js";
 
 export const app = express();
+
+app.use(
+  helmet({
+    // Le front (origine distincte) charge les images servies depuis /uploads.
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+  }),
+);
 
 // Necessaire derriere un reverse proxy (Render, Railway, Vercel...) pour les cookies Secure.
 app.set("trust proxy", 1);

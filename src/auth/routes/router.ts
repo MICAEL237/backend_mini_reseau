@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { loginRateLimiter } from "../../../middleware/login_rate_limit.js";
 import validateSchema from "../../../middleware/schema.js";
 import { verifyUser } from "../../../middleware/verify_user.js";
 import { isAdmin } from "../../../middleware/is_admin.js";
@@ -12,7 +13,12 @@ import prisma from "../../config/prisma.js";
 
 export const authRouter = Router();
 
-authRouter.post("/login", validateSchema(LoginSchema), loginController);
+authRouter.post(
+  "/login",
+  loginRateLimiter,
+  validateSchema(LoginSchema),
+  loginController,
+);
 authRouter.post("/register", validateSchema(UserSchema), registerController);
 authRouter.post("/refresh", refreshController);
 authRouter.post("/logout", logoutController);

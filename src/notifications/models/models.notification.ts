@@ -20,7 +20,10 @@ export class ModelNotification {
     const uniqueUserIds = [...new Set(userIds)];
     if (uniqueUserIds.length === 0) return [];
 
-    return prisma.$transaction(
+    // Chaque notification utilisateur est independante : on les insere en
+    // parallele sur des connexions distinctes du pool plutot que de lancer des
+    // requetes simultanees sur une seule connexion de transaction.
+    return Promise.all(
       uniqueUserIds.map((userId) =>
         prisma.notification.create({
           data: {
