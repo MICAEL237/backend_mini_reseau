@@ -11,6 +11,7 @@ import { isAdmin } from "../middleware/is_admin.js";
 import prisma from "./config/prisma.js";
 import { coiffuresRouter } from "./coiffures/routes/router.js";
 import { ModelCoiffure } from "./coiffures/models/models.coiffure.js";
+import { getCoiffureController } from "./coiffures/controllers/coiffure.controller.js";
 import { notificationsRouter } from "./notifications/routes/router.js";
 import { getAllowedOrigins } from "./config/cors.js";
 
@@ -60,6 +61,8 @@ app.get("/public/coiffures", async (_req, res) => {
     res.status(500).json({ message: "Erreur lors de la recuperation des coiffures" });
   }
 });
+// Detail public d'une coiffure : uniquement ses champs de base (pas de choix ni de rendez-vous).
+app.get("/public/coiffures/:id", getCoiffureController);
 app.get("/admin/stats", verifyUser, isAdmin, async (_req, res) => {
   try {
     const [users, publications, likes, comments, admins, clients] =
