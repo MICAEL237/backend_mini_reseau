@@ -22,8 +22,8 @@ export const getBaseCookieOptions = (req?: Request): CookieOptions => {
 
   return {
     httpOnly: true,
-    secure: isSecure,
-    sameSite: isSecure ? "none" : "lax",
+    secure: true,
+    sameSite:  "none",
     path: "/",
     ...(domain && !isLocalHttp ? { domain } : {}),
   };

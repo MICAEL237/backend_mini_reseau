@@ -5,19 +5,21 @@ import {
   CLOUDINARY_FOLDERS,
   cloudinary,
   deleteCloudinaryAsset,
+  extractCloudinaryPublicId,
 } from "../src/config/cloudinary.js";
 
 /**
  * Seed de production :
  * - 2 comptes administrateurs
- * - 10 coiffures africaines populaires au Cameroun (Douala / Yaounde)
+ * - Exactement 10 tresses africaines / camerounaises (Douala / Yaounde),
+ *   exclusivement des coiffures tressees : aucune coiffure europeenne ou autre style.
  *
  * Sources tarifaires (tarifs "a partir de", en FCFA, consultes le 29/12/2026) :
  * - KOUTIVA (plateforme camerounaise Douala & Yaounde) : https://koutiva.com/coiffure
  * - OLPHEGA (guide tresses Yaounde) : https://olphega.com/blog/guide-tresses-africaines-yaounde
  *
- * Images : Unsplash (credit photo sur KOUTIVA), importees sur le Cloudinary du projet
- * dans le dossier gigibeauty/coiffures pour garantir un hebergement fiable.
+ * Images : photos libres Unsplash / Pexels de tresses africaines, importees sur
+ * le Cloudinary du projet dans le dossier gigibeauty/coiffures.
  */
 
 const ADMIN_USERS = [
@@ -37,8 +39,36 @@ const ADMIN_USERS = [
 
 const COIFFURES = [
   {
+    slug: "nattes-collees-camerounaises",
+    nom: "Nattes collées camerounaises",
+    prix: 5000,
+    imageUrl:
+      "https://images.unsplash.com/photo-1650560884644-7713e21bd062?auto=format&fit=crop&w=1000&q=80",
+  },
+  {
+    slug: "shuku-camerounais",
+    nom: "Shuku camerounais",
+    prix: 10000,
+    imageUrl:
+      "https://images.unsplash.com/photo-1768489134736-af8149e8fef1?auto=format&fit=crop&w=1000&q=80",
+  },
+  {
+    slug: "tresses-fulani",
+    nom: "Tresses Fulani (Peules)",
+    prix: 12000,
+    imageUrl:
+      "https://images.pexels.com/photos/11268999/pexels-photo-11268999.jpeg?auto=compress&cs=tinysrgb&w=1000",
+  },
+  {
+    slug: "ghana-braids",
+    nom: "Ghana braids (tresses ghanéennes)",
+    prix: 12000,
+    imageUrl:
+      "https://images.pexels.com/photos/7195814/pexels-photo-7195814.jpeg?auto=compress&cs=tinysrgb&w=1000",
+  },
+  {
     slug: "box-braids",
-    nom: "Box braids",
+    nom: "Box braids (tresses carrées)",
     prix: 15000,
     imageUrl:
       "https://images.unsplash.com/photo-1572955304332-bf714bd49add?auto=format&fit=crop&w=1000&q=80",
@@ -52,59 +82,31 @@ const COIFFURES = [
   },
   {
     slug: "micro-tresses",
-    nom: "Micro-tresses",
+    nom: "Micro-tresses africaines",
     prix: 30000,
     imageUrl:
       "https://images.unsplash.com/photo-1632828172055-942e6b7dd511?auto=format&fit=crop&w=1000&q=80",
   },
   {
-    slug: "nattes-collees",
-    nom: "Nattes collées (cornrows)",
-    prix: 5000,
-    imageUrl:
-      "https://images.unsplash.com/photo-1650560884644-7713e21bd062?auto=format&fit=crop&w=1000&q=80",
-  },
-  {
-    slug: "nattes-collees-motifs",
-    nom: "Nattes collées à motifs (Fulani)",
-    prix: 12000,
-    imageUrl:
-      "https://images.unsplash.com/photo-1768489134736-af8149e8fef1?auto=format&fit=crop&w=1000&q=80",
-  },
-  {
-    slug: "vanilles-boheme",
-    nom: "Vanilles bohème (twists)",
-    prix: 18000,
+    slug: "tresses-vanilles",
+    nom: "Tresses vanilles (twists)",
+    prix: 15000,
     imageUrl:
       "https://images.unsplash.com/photo-1770182023641-def05e36a69e?auto=format&fit=crop&w=1000&q=80",
   },
   {
-    slug: "fausses-locks",
-    nom: "Fausses locks (faux locs)",
-    prix: 20000,
-    imageUrl:
-      "https://images.unsplash.com/photo-1653263171082-73c98f40edd1?auto=format&fit=crop&w=1000&q=80",
-  },
-  {
-    slug: "crochet-braids",
-    nom: "Crochet braids",
+    slug: "tresses-au-crochet",
+    nom: "Tresses au crochet",
     prix: 10000,
     imageUrl:
       "https://images.unsplash.com/photo-1588527962980-72746d95973e?auto=format&fit=crop&w=1000&q=80",
   },
   {
-    slug: "bantu-knots",
-    nom: "Bantu knots",
-    prix: 6000,
+    slug: "tresses-collees-a-motifs",
+    nom: "Tresses collées à motifs tribaux",
+    prix: 8000,
     imageUrl:
-      "https://images.unsplash.com/photo-1781274054513-6dad85ab6f20?auto=format&fit=crop&w=1000&q=80",
-  },
-  {
-    slug: "chignon-ceremonie",
-    nom: "Chignon de cérémonie",
-    prix: 10000,
-    imageUrl:
-      "https://images.unsplash.com/photo-1533674639815-52f8aea1b132?auto=format&fit=crop&w=1000&q=80",
+      "https://images.pexels.com/photos/6910806/pexels-photo-6910806.jpeg?auto=compress&cs=tinysrgb&w=1000",
   },
 ] as const;
 
@@ -133,6 +135,52 @@ const seedAdmins = async () => {
   }
 };
 
+/**
+ * Supprime toutes les coiffures existantes et toutes les photos du dossier
+ * Cloudinary des coiffures (y compris les images orphelines).
+ * Les rendez-vous sont conserves : seul le lien vers un ancien choix est detache.
+ */
+const resetCoiffures = async () => {
+  console.log("--- Nettoyage des anciennes coiffures et photos ---");
+
+  await prisma.rendezVous.updateMany({
+    where: { choixId: { not: null } },
+    data: { choixId: null },
+  });
+  await prisma.choix.deleteMany();
+
+  const existingCoiffures = await prisma.coiffure.findMany({
+    select: { images: true },
+  });
+  const imageUrls = existingCoiffures.flatMap((coiffure) => coiffure.images);
+  await prisma.coiffure.deleteMany();
+
+  const publicIds = new Set<string>();
+  for (const url of imageUrls) {
+    const parsed = url.startsWith("http") ? extractCloudinaryPublicId(url) : null;
+    if (parsed) publicIds.add(parsed.publicId);
+  }
+
+  // Recupere aussi les images orphelines presentes dans le dossier Cloudinary.
+  try {
+    const resources = await cloudinary.api.resources({
+      type: "upload",
+      prefix: `${CLOUDINARY_FOLDERS.coiffures}/`,
+      max_results: 500,
+    });
+    for (const resource of resources.resources) {
+      publicIds.add(resource.public_id);
+    }
+  } catch (error) {
+    console.error("Erreur lors du listing des images Cloudinary", error);
+  }
+
+  for (const publicId of publicIds) {
+    await deleteCloudinaryAsset(publicId, "image");
+  }
+  console.log(`${existingCoiffures.length} coiffures et ${publicIds.size} photos supprimees.`);
+};
+
 const uploadSeedImage = async (slug: string, imageUrl: string): Promise<string> => {
   const result = await cloudinary.uploader.upload(imageUrl, {
     folder: CLOUDINARY_FOLDERS.coiffures,
@@ -149,51 +197,25 @@ const uploadSeedImage = async (slug: string, imageUrl: string): Promise<string> 
 };
 
 const seedCoiffures = async () => {
-  console.log("--- Seed des coiffures ---");
-
-  // Nettoyage des anciennes coiffures non liees a un choix de rendez-vous
-  // afin que la table reflete exactement les 10 modeles choisis.
-  const seedNames: string[] = COIFFURES.map((c) => c.nom);
-  const staleCoiffures = await prisma.coiffure.findMany({
-    where: {
-      OR: [
-        { nom: { notIn: seedNames } },
-        { nom: null },
-      ],
-      choix: { none: {} },
-    },
-  });
-
-  for (const stale of staleCoiffures) {
-    await prisma.coiffure.delete({ where: { id: stale.id } });
-    for (const image of stale.images) {
-      await deleteCloudinaryAsset(image, "image");
-    }
-  }
+  console.log("--- Seed des 10 tresses africaines / camerounaises ---");
 
   for (const coiffure of COIFFURES) {
     const imageUrl = await uploadSeedImage(coiffure.slug, coiffure.imageUrl);
-    const existing = await prisma.coiffure.findFirst({
-      where: { nom: coiffure.nom },
+    await prisma.coiffure.create({
+      data: { nom: coiffure.nom, prix: coiffure.prix, images: [imageUrl] },
     });
-
-    if (existing) {
-      await prisma.coiffure.update({
-        where: { id: existing.id },
-        data: { prix: coiffure.prix, images: [imageUrl] },
-      });
-    } else {
-      await prisma.coiffure.create({
-        data: { nom: coiffure.nom, prix: coiffure.prix, images: [imageUrl] },
-      });
-    }
-
     console.log(`Coiffure prete : ${coiffure.nom} - ${coiffure.prix.toLocaleString("fr-FR")} FCFA`);
+  }
+
+  const total = await prisma.coiffure.count();
+  if (total !== COIFFURES.length) {
+    throw new Error(`Attendu ${COIFFURES.length} coiffures, trouve ${total}`);
   }
 };
 
 const main = async () => {
   await seedAdmins();
+  await resetCoiffures();
   await seedCoiffures();
 };
 

@@ -1,9 +1,8 @@
-import dotenv from "dotenv";
+import "dotenv/config";
 import http from "node:http";
 import { app } from "./app.js";
 import prisma from "./config/prisma.js";
 import { initSocketServer } from "./realtime/socket.js";
-dotenv.config();
 
 const PORT = process.env.PORT || 4000;
 
